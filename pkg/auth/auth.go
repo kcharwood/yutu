@@ -24,20 +24,22 @@ import (
 	"golang.org/x/oauth2/google"
 	"google.golang.org/api/option"
 	"google.golang.org/api/youtube/v3"
+	"google.golang.org/api/youtubeanalytics/v2"
 )
 
 const (
-	createSvcFailed    = "failed to create YouTube service"
-	parseUrlFailed     = "failed to parse redirect URL"
-	stateMatchFailed   = "state doesn't match, possible CSRF attack"
-	readPromptFailed   = "failed to read prompt"
-	exchangeFailed     = "failed to exchange token"
-	listenFailed       = "failed to start web server"
-	cacheTokenFailed   = "failed to cache token"
-	parseTokenFailed   = "failed to parse token"
-	refreshTokenFailed = "failed to refresh token, please re-authenticate in cli"
-	parseSecretFailed  = "failed to parse client secret"
-	authTimeout        = "authorization timed out after %s"
+	createSvcFailed          = "failed to create YouTube service"
+	createAnalyticsSvcFailed = "failed to create YouTube Analytics service"
+	parseUrlFailed           = "failed to parse redirect URL"
+	stateMatchFailed         = "state doesn't match, possible CSRF attack"
+	readPromptFailed         = "failed to read prompt"
+	exchangeFailed           = "failed to exchange token"
+	listenFailed             = "failed to start web server"
+	cacheTokenFailed         = "failed to cache token"
+	parseTokenFailed         = "failed to parse token"
+	refreshTokenFailed       = "failed to refresh token, please re-authenticate in cli"
+	parseSecretFailed        = "failed to parse client secret"
+	authTimeout              = "authorization timed out after %s"
 
 	browserOpenedHint = "Your browser has been opened to an authorization URL. yutu will resume once authorization has been provided.\n%s\n"
 	openBrowserHint   = "It seems that your browser is not open. Go to the following link in your browser:\n%s\n"
@@ -57,6 +59,7 @@ var Scopes = []string{
 	youtube.YoutubeScope,
 	youtube.YoutubeForceSslScope,
 	youtube.YoutubeChannelMembershipsCreatorScope,
+	youtubeanalytics.YtAnalyticsReadonlyScope,
 }
 
 func (s *svc) GetService() (*youtube.Service, error) {
@@ -75,6 +78,26 @@ func (s *svc) GetService() (*youtube.Service, error) {
 	s.service = service
 
 	return s.service, nil
+}
+
+// GetAnalyticsService returns a YouTube Analytics API client that shares the
+// cached OAuth token with GetService. Tokens cached before the analytics scope
+// was added must be re-authorized (run `yutu auth`) before reports return data.
+func (s *svc) GetAnalyticsService() (*youtubeanalytics.Service, error) {
+	if s.initErr != nil {
+		return nil, s.initErr
+	}
+
+	client, err := s.refreshClient()
+	if err != nil {
+		return nil, err
+	}
+	service, err := youtubeanalytics.NewService(s.ctx, option.WithHTTPClient(client))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", createAnalyticsSvcFailed, err)
+	}
+
+	return service, nil
 }
 
 func (s *svc) refreshClient() (client *http.Client, err error) {

@@ -44,7 +44,7 @@ An account on [Google Cloud Platform](https://console.cloud.google.com/) is requ
 
 1. **Create a GCP Project** and enable these APIs under `APIs & Services -> Enable APIs and services`:
    - [YouTube Data API v3](https://console.cloud.google.com/apis/api/youtube.googleapis.com/overview) (Required)
-   - [YouTube Analytics API](https://console.cloud.google.com/apis/api/youtubeanalytics.googleapis.com/overview) (Optional)
+   - [YouTube Analytics API](https://console.cloud.google.com/apis/api/youtubeanalytics.googleapis.com/overview) (Optional, required for `yutu analytics`)
    - [YouTube Reporting API](https://console.cloud.google.com/apis/api/youtubereporting.googleapis.com/overview) (Optional)
 2. **Create OAuth credentials**:
    - Go to `APIs & Services -> OAuth consent screen`, create a consent screen with yourself as a test user
@@ -285,6 +285,7 @@ Usage:
 Available Commands:
   abuseReport            Manage YouTube abuse reports
   activity               Manage YouTube activities
+  analytics              Query YouTube Analytics reports
   agent                  Start an Agent to automate YouTube workflows
   auth                   Authenticate with YouTube APIs
   caption                Manage YouTube video captions

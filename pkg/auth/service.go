@@ -19,6 +19,7 @@ import (
 	"github.com/eat-pray-ai/yutu/pkg"
 	"github.com/eat-pray-ai/yutu/pkg/utils"
 	"google.golang.org/api/youtube/v3"
+	"google.golang.org/api/youtubeanalytics/v2"
 )
 
 const (
@@ -52,6 +53,7 @@ type svc struct {
 
 type Svc interface {
 	GetService() (*youtube.Service, error)
+	GetAnalyticsService() (*youtubeanalytics.Service, error)
 }
 
 type Option func(*svc)

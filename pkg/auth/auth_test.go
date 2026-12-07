@@ -24,6 +24,7 @@ import (
 	"github.com/eat-pray-ai/yutu/pkg"
 	"golang.org/x/oauth2"
 	"google.golang.org/api/youtube/v3"
+	"google.golang.org/api/youtubeanalytics/v2"
 )
 
 // helper to build a minimal valid Google OAuth2 credential JSON.
@@ -132,6 +133,40 @@ func TestGetService_WithValidCachedToken(t *testing.T) {
 	}
 	if service == nil {
 		t.Fatal("GetService() returned nil service")
+	}
+}
+
+func TestGetAnalyticsService_InitError(t *testing.T) {
+	s := NewY2BService(WithCredential("not-a-json", os.DirFS("."))).(*svc)
+	if _, err := s.GetAnalyticsService(); err == nil {
+		t.Fatal("expected init error, got nil")
+	}
+}
+
+func TestGetAnalyticsService_WithValidCachedToken(t *testing.T) {
+	expiry := time.Now().Add(time.Hour).Format(time.RFC3339)
+	s := NewY2BService(
+		WithCredential(validCredentialJSON("http://localhost"), os.DirFS(".")),
+		WithCacheToken(`{"access_token":"cached-token","token_type":"Bearer","expiry":"`+expiry+`"}`, os.DirFS(".")),
+	).(*svc)
+
+	service, err := s.GetAnalyticsService()
+	if err != nil {
+		t.Fatalf("GetAnalyticsService() error = %v", err)
+	}
+	if service == nil || service.Reports == nil {
+		t.Fatal("GetAnalyticsService() returned nil service")
+	}
+}
+
+func TestGetAnalyticsService_RefreshError(t *testing.T) {
+	s := NewY2BService(
+		WithCredential(validCredentialJSON("http://localhost"), os.DirFS(".")),
+		WithCacheToken(`{"access_token":"expired-token","token_type":"Bearer","expiry":"2000-01-01T00:00:00Z"}`, os.DirFS(".")),
+	).(*svc)
+
+	if _, err := s.GetAnalyticsService(); err == nil {
+		t.Fatal("expected refresh error, got nil")
 	}
 }
 
@@ -445,14 +480,15 @@ func TestGetConfig_Scopes(t *testing.T) {
 		t.Fatalf("getConfig returned error: %v", err)
 	}
 
-	if len(config.Scopes) != 3 {
-		t.Fatalf("expected 3 scopes, got %d", len(config.Scopes))
+	if len(config.Scopes) != 4 {
+		t.Fatalf("expected 4 scopes, got %d", len(config.Scopes))
 	}
 
 	expectedScopes := []string{
 		youtube.YoutubeScope,
 		youtube.YoutubeForceSslScope,
 		youtube.YoutubeChannelMembershipsCreatorScope,
+		youtubeanalytics.YtAnalyticsReadonlyScope,
 	}
 	for i, expected := range expectedScopes {
 		if config.Scopes[i] != expected {

@@ -19,6 +19,7 @@ import (
 	"google.golang.org/api/googleapi"
 	"google.golang.org/api/option"
 	"google.golang.org/api/youtube/v3"
+	"google.golang.org/api/youtubeanalytics/v2"
 )
 
 type ServiceProvider func(context.Context) (*youtube.Service, error)
@@ -100,6 +101,46 @@ func defaultYouTubeService(ctx context.Context) (*youtube.Service, error) {
 	).GetService()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create YouTube service: %w", err)
+	}
+	return svc, nil
+}
+
+// AnalyticsServiceProvider builds a YouTube Analytics API client.
+type AnalyticsServiceProvider func(context.Context) (*youtubeanalytics.Service, error)
+
+var DefaultAnalyticsServiceProvider AnalyticsServiceProvider = defaultAnalyticsService
+
+func SetDefaultAnalyticsServiceProvider(provider AnalyticsServiceProvider) {
+	if provider == nil {
+		provider = defaultAnalyticsService
+	}
+	DefaultAnalyticsServiceProvider = provider
+}
+
+func defaultAnalyticsService(ctx context.Context) (*youtubeanalytics.Service, error) {
+	// MCP OAuth path: use access token from auth middleware context.
+	if tokenInfo := sdkauth.TokenInfoFromContext(ctx); tokenInfo != nil {
+		rawToken, ok := tokenInfo.Extra["access_token"].(string)
+		if !ok || rawToken == "" {
+			return nil, fmt.Errorf("token info present but missing access_token")
+		}
+		ts := oauth2.StaticTokenSource(&oauth2.Token{AccessToken: rawToken})
+		client := oauth2.NewClient(ctx, ts)
+		svc, err := youtubeanalytics.NewService(ctx, option.WithHTTPClient(client))
+		if err != nil {
+			return nil, fmt.Errorf("failed to create YouTube Analytics service: %w", err)
+		}
+		return svc, nil
+	}
+
+	// File-based auth path (CLI / stdio mode).
+	svc, err := auth.NewY2BService(
+		auth.WithCredential("", pkg.Root.FS()),
+		auth.WithCacheToken("", pkg.Root.FS()),
+		auth.WithRedirectURL(DefaultRedirectURL),
+	).GetAnalyticsService()
+	if err != nil {
+		return nil, fmt.Errorf("failed to create YouTube Analytics service: %w", err)
 	}
 	return svc, nil
 }
