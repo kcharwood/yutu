@@ -489,6 +489,33 @@ func TestResolveFSPath(t *testing.T) {
 	}
 }
 
+func TestResolveFSPath_RelativeToRootNotCwd(t *testing.T) {
+	root := t.TempDir()
+	other := t.TempDir()
+	t.Chdir(other)
+
+	gotAbs, gotRel := ResolveFSPath(root, "client_secret.json")
+	if want := filepath.Join(root, "client_secret.json"); gotAbs != want {
+		t.Errorf("absPath = %q, want %q", gotAbs, want)
+	}
+	if gotRel != "client_secret.json" {
+		t.Errorf("relPath = %q, want %q", gotRel, "client_secret.json")
+	}
+}
+
+func TestResolveFSPath_Absolute(t *testing.T) {
+	root := t.TempDir()
+	abs := filepath.Join(root, "nested", "youtube.token.json")
+
+	gotAbs, gotRel := ResolveFSPath(root, abs)
+	if gotAbs != abs {
+		t.Errorf("absPath = %q, want %q", gotAbs, abs)
+	}
+	if gotRel != "nested/youtube.token.json" {
+		t.Errorf("relPath = %q, want %q", gotRel, "nested/youtube.token.json")
+	}
+}
+
 func TestDecodeInlineJSON(t *testing.T) {
 	rawJSON := `{"client_id":"test"}`
 	tests := []struct {

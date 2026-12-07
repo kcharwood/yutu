@@ -101,8 +101,16 @@ func OptIfChanged[R any, T any, Opt ~func(*R)](
 	return func(*R) {}
 }
 
+// ResolveFSPath resolves raw against rootDir (YUTU_ROOT, which defaults to the
+// working directory) and returns its absolute path and its path relative to
+// rootDir. Relative paths are joined to rootDir, not the working directory, so
+// an MCP server started from another directory still finds its files.
 func ResolveFSPath(rootDir, raw string) (absPath, relPath string) {
-	absPath, _ = filepath.Abs(raw)
+	if filepath.IsAbs(raw) {
+		absPath = filepath.Clean(raw)
+	} else {
+		absPath, _ = filepath.Abs(filepath.Join(rootDir, raw))
+	}
 	relPath, _ = filepath.Rel(rootDir, absPath)
 	return absPath, strings.ReplaceAll(relPath, `\`, `/`)
 }
